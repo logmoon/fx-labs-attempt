@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>4DS-PI · System Architecture</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c10;
+    --bg2: #111318;
+    --bg3: #181b22;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --text: #e8eaf0;
+    --text2: #8b90a0;
+    --text3: #555a6a;
+    --accent: #4f7cff;
+    --accent2: #7c5cfc;
+    --green: #2dd4a0;
+    --amber: #f5a623;
+    --red: #f06060;
+    --teal: #38bdf8;
+    --purple: #a78bfa;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.7;
+  }
+
+  /* Header */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 48px 60px 40px;
+    position: relative;
+    overflow: hidden;
+  }
+  header::before {
+    content: '';
+    position: absolute;
+    top: -120px; left: -80px;
+    width: 500px; height: 400px;
+    background: radial-gradient(ellipse, rgba(79,124,255,0.12) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .tag {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    background: rgba(79,124,255,0.1);
+    border: 1px solid rgba(79,124,255,0.25);
+    border-radius: 4px;
+    padding: 3px 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: 38px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    margin-bottom: 12px;
+  }
+  h1 span { color: var(--accent); }
+  .subtitle {
+    color: var(--text2);
+    font-size: 16px;
+    font-weight: 300;
+    max-width: 620px;
+  }
+  .meta {
+    display: flex;
+    gap: 24px;
+    margin-top: 24px;
+  }
+  .meta-item {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text3);
+  }
+  .meta-item span { color: var(--text2); }
+
+  /* Main layout */
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 0 60px 80px;
+  }
+
+  /* Section */
+  section { margin-top: 64px; }
+  .section-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 8px;
+  }
+  h2 {
+    font-size: 24px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    margin-bottom: 16px;
+    color: var(--text);
+  }
+  h3 {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text2);
+    margin: 28px 0 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  p { color: var(--text2); margin-bottom: 12px; }
+  p strong { color: var(--text); font-weight: 500; }
+
+  /* Cards */
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    margin: 16px 0;
+  }
+  .card-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 16px 0;
+  }
+  .card-row.three { grid-template-columns: 1fr 1fr 1fr; }
+
+  .stat-card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 20px;
+  }
+  .stat-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 6px;
+  }
+  .stat-value {
+    font-family: var(--mono);
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .stat-sub {
+    font-size: 12px;
+    color: var(--text3);
+    margin-top: 2px;
+  }
+
+  /* Phase blocks */
+  .phase {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin: 20px 0;
+  }
+  .phase-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+  }
+  .phase-num {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .phase-title {
+    font-size: 15px;
+    font-weight: 500;
+    flex: 1;
+  }
+  .phase-tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .phase-body { padding: 20px 24px; }
+
+  /* Color themes per phase */
+  .ph0 .phase-header { background: rgba(139,144,160,0.06); }
+  .ph0 .phase-num { background: rgba(139,144,160,0.15); color: var(--text2); }
+  .ph0 .phase-title { color: var(--text2); }
+
+  .ph1 .phase-header { background: rgba(124,92,252,0.08); }
+  .ph1 .phase-num { background: rgba(124,92,252,0.2); color: var(--purple); }
+  .ph1 .phase-title { color: var(--purple); }
+  .ph1-tag { background: rgba(124,92,252,0.12); color: var(--purple); }
+
+  .ph2 .phase-header { background: rgba(79,124,255,0.08); }
+  .ph2 .phase-num { background: rgba(79,124,255,0.2); color: var(--accent); }
+  .ph2 .phase-title { color: var(--accent); }
+
+  .ph3a .phase-header { background: rgba(45,212,160,0.08); }
+  .ph3a .phase-num { background: rgba(45,212,160,0.2); color: var(--green); }
+  .ph3a .phase-title { color: var(--green); }
+
+  .ph3b .phase-header { background: rgba(245,166,35,0.08); }
+  .ph3b .phase-num { background: rgba(245,166,35,0.2); color: var(--amber); }
+  .ph3b .phase-title { color: var(--amber); }
+
+  .ph4 .phase-header { background: rgba(56,189,248,0.08); }
+  .ph4 .phase-num { background: rgba(56,189,248,0.2); color: var(--teal); }
+  .ph4 .phase-title { color: var(--teal); }
+
+  .ph5 .phase-header { background: rgba(56,189,248,0.08); }
+  .ph5 .phase-num { background: rgba(56,189,248,0.2); color: var(--teal); }
+  .ph5 .phase-title { color: var(--teal); }
+
+  .ph6 .phase-header { background: rgba(240,96,96,0.08); }
+  .ph6 .phase-num { background: rgba(240,96,96,0.2); color: var(--red); }
+  .ph6 .phase-title { color: var(--red); }
+
+  .ph7 .phase-header { background: rgba(45,212,160,0.06); }
+  .ph7 .phase-num { background: rgba(45,212,160,0.15); color: var(--green); }
+  .ph7 .phase-title { color: var(--green); }
+
+  /* IO boxes */
+  .io-row {
+    display: flex;
+    gap: 10px;
+    margin: 12px 0;
+    flex-wrap: wrap;
+  }
+  .io-box {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 14px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text2);
+  }
+  .io-box.in { border-color: rgba(79,124,255,0.3); color: var(--accent); background: rgba(79,124,255,0.06); }
+  .io-box.out { border-color: rgba(45,212,160,0.3); color: var(--green); background: rgba(45,212,160,0.06); }
+  .io-box.key { border-color: rgba(245,166,35,0.3); color: var(--amber); background: rgba(245,166,35,0.06); }
+
+  .io-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 6px;
+    margin-top: 16px;
+  }
+
+  /* Detail table */
+  .detail-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--mono);
+    font-size: 12px;
+    margin: 12px 0;
+  }
+  .detail-table td {
+    padding: 7px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .detail-table td:first-child {
+    color: var(--text3);
+    width: 36%;
+    white-space: nowrap;
+  }
+  .detail-table td:last-child { color: var(--text2); }
+  .detail-table tr:last-child td { border-bottom: none; }
+
+  /* Flow diagram */
+  .flow-wrap {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 32px 24px;
+    margin: 24px 0;
+    overflow: hidden;
+  }
+
+  /* Inline code */
+  code {
+    font-family: var(--mono);
+    font-size: 12px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 1px 6px;
+    color: var(--text);
+  }
+
+  /* Insight callout */
+  .insight {
+    border-left: 2px solid var(--accent);
+    padding: 12px 16px;
+    margin: 16px 0;
+    background: rgba(79,124,255,0.05);
+    border-radius: 0 6px 6px 0;
+    font-size: 14px;
+    color: var(--text2);
+  }
+  .insight strong { color: var(--accent); }
+
+  .warn {
+    border-left: 2px solid var(--amber);
+    padding: 12px 16px;
+    margin: 16px 0;
+    background: rgba(245,166,35,0.05);
+    border-radius: 0 6px 6px 0;
+    font-size: 14px;
+    color: var(--text2);
+  }
+
+  /* Arrow connector */
+  .connector {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    color: var(--text3);
+    font-size: 18px;
+    line-height: 1;
+    padding: 6px 0;
+  }
+  .connector-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text3);
+    letter-spacing: 0.06em;
+    margin-top: 3px;
+  }
+
+  /* Parallel layout */
+  .parallel {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 12px 0;
+  }
+
+  /* Latency table */
+  .latency-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--mono);
+    font-size: 12px;
+    margin: 12px 0;
+  }
+  .latency-table th {
+    text-align: left;
+    padding: 8px 12px;
+    font-weight: 500;
+    color: var(--text3);
+    text-transform: uppercase;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    border-bottom: 1px solid var(--border2);
+  }
+  .latency-table td {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text2);
+  }
+  .latency-table tr:last-child td { border-bottom: none; font-weight: 500; color: var(--green); }
+  .latency-num { color: var(--green); font-weight: 700; }
+
+  /* Footer */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 32px 60px;
+    color: var(--text3);
+    font-family: var(--mono);
+    font-size: 11px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  @media print {
+    body { background: white; color: #111; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="tag">4DS-PI · System Architecture</div>
+  <h1>Multi-Agent Forex<br><span>Signal Pipeline</span></h1>
+  <p class="subtitle">A self-supervised macro regime encoder feeding parallel technical and sentiment agents, reconciled by a LightGBM meta-learner and gated by a calibrated confidence filter.</p>
+  <div class="meta">
+    <div class="meta-item">Pairs <span>EURUSD · GBPUSD · USDJPY</span></div>
+    <div class="meta-item">Data <span>2015 – 2025 · hourly</span></div>
+    <div class="meta-item">Target <span>ATR Triple Barrier · {−1, 0, +1}</span></div>
+    <div class="meta-item">Inference latency <span>~22ms</span></div>
+  </div>
+</header>
+
+<div class="container">
+
+<!-- Dataset -->
+<section>
+  <div class="section-label">01 · The Data</div>
+  <h2>What we're working with</h2>
+  <p>A unified hourly parquet file covering 3 forex pairs from 2015 to 2025. 61 features across four groups, each designed for a different part of the pipeline.</p>
+
+  <div class="card-row three">
+    <div class="stat-card">
+      <div class="stat-label">Total rows</div>
+      <div class="stat-value">204,336</div>
+      <div class="stat-sub">After dedup & winsorization</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Features</div>
+      <div class="stat-value">61</div>
+      <div class="stat-sub">Across 4 feature groups</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Target</div>
+      <div class="stat-value">−1 / 0 / +1</div>
+      <div class="stat-sub">Sell / Hold / Buy</div>
+    </div>
+  </div>
+
+  <div class="card-row">
+    <div class="card">
+      <div style="font-family:var(--mono);font-size:11px;color:var(--purple);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px;">Macro features (12)</div>
+      <p style="font-size:13px;">Yield curves, central bank tone, global risk appetite, VIX. <strong>Slow-moving, structural.</strong> Describe what kind of world the market is operating in — not what price is doing right now.</p>
+      <div style="font-family:var(--mono);font-size:11px;color:var(--text3);margin-top:10px;">yield_z · yield_mom · cb_tone_z · vix_global · vix_z · macro_strength ···</div>
+    </div>
+    <div class="card">
+      <div style="font-family:var(--mono);font-size:11px;color:var(--green);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px;">Technical features (39)</div>
+      <p style="font-size:13px;">OHLCV + 34 indicators: momentum, trend, volatility, volume. <strong>Medium speed.</strong> What price action has been doing over the past days/weeks.</p>
+      <div style="font-family:var(--mono);font-size:11px;color:var(--text3);margin-top:10px;">open · high · low · close · volume · rsi14 · macd · bb_pos · atr14 ···</div>
+    </div>
+  </div>
+  <div class="card-row">
+    <div class="card">
+      <div style="font-family:var(--mono);font-size:11px;color:var(--amber);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px;">Sentiment features (14)</div>
+      <p style="font-size:13px;">News-derived signals: volume, sentiment score, surprise index. <strong>Fast-moving.</strong> Captures the current market mood and news flow.</p>
+      <div style="font-family:var(--mono);font-size:11px;color:var(--text3);margin-top:10px;">nws_vol · nws_sent · nws_surprise · nws_momentum ···</div>
+    </div>
+    <div class="card">
+      <div style="font-family:var(--mono);font-size:11px;color:var(--teal);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px;">Meta features (time + session)</div>
+      <p style="font-size:13px;">Hour sin/cos, day-of-week sin/cos, session flags (Tokyo/London/NY/overlap). Already bounded — not scaled.</p>
+      <div style="font-family:var(--mono);font-size:11px;color:var(--text3);margin-top:10px;">hour_sin · hour_cos · dow_sin · dow_cos · is_london · is_overlap ···</div>
+    </div>
+  </div>
+
+  <div class="insight">
+    <strong>Target definition:</strong> ATR-based Tiered-Score Triple Barrier. The model walks up to 6 bars forward, checks if price hits a 0.5×ATR barrier, then scores the hit on volume, sustainability, momentum, and candle quality. Score ≥ 4/6 → BUY or SELL. Anything else → HOLD. Max lookahead = 8 bars, so purge gap at split boundaries = 9 bars.
+  </div>
+</section>
+
+<!-- Pipeline overview -->
+<section>
+  <div class="section-label">02 · Pipeline overview</div>
+  <h2>The full flow</h2>
+  <p>Three specialist models — each designed for a different timescale and feature set — feed into a meta-learner that reconciles their predictions into a final signal.</p>
+
+  <div class="flow-wrap">
+    <svg width="100%" viewBox="0 0 760 820" xmlns="http://www.w3.org/2000/svg" style="font-family:'DM Sans',sans-serif;">
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </marker>
+      </defs>
+
+      <!-- Phase 0 -->
+      <rect x="180" y="10" width="400" height="64" rx="8" fill="rgba(139,144,160,0.08)" stroke="rgba(139,144,160,0.25)" stroke-width="0.5"/>
+      <text x="380" y="34" text-anchor="middle" font-size="13" font-weight="500" fill="#8b90a0">Phase 0 · Preprocessing</text>
+      <text x="380" y="54" text-anchor="middle" font-size="11" fill="#555a6a">Temporal split · RobustScaler · Gap-aware sequence indices</text>
+
+      <!-- Arrow down -->
+      <line x1="380" y1="74" x2="380" y2="102" stroke="#3a3f50" stroke-width="1" marker-end="url(#arr)"/>
+
+      <!-- Phase 1 -->
+      <rect x="150" y="104" width="460" height="80" rx="8" fill="rgba(124,92,252,0.08)" stroke="rgba(124,92,252,0.3)" stroke-width="0.5"/>
+      <text x="380" y="132" text-anchor="middle" font-size="13" font-weight="500" fill="#a78bfa">Phase 1 · Macro Agent</text>
+      <text x="380" y="152" text-anchor="middle" font-size="11" fill="#7c6ac0">Transformer encoder · 12 macro features · 720h window</text>
+      <text x="380" y="170" text-anchor="middle" font-size="11" fill="#7c6ac0">Self-supervised masked feature prediction → 64-dim regime_vector</text>
+
+      <!-- Arrow down -->
+      <line x1="380" y1="184" x2="380" y2="212" stroke="#3a3f50" stroke-width="1" marker-end="url(#arr)"/>
+
+      <!-- Phase 2 -->
+      <rect x="180" y="214" width="400" height="60" rx="8" fill="rgba(79,124,255,0.08)" stroke="rgba(79,124,255,0.25)" stroke-width="0.5"/>
+      <text x="380" y="240" text-anchor="middle" font-size="13" font-weight="500" fill="#4f7cff">Phase 2 · Freeze + Cache Embeddings</text>
+      <text x="380" y="260" text-anchor="middle" font-size="11" fill="#3a5cc0">Frozen weights · run once over all splits · save regime_vector per row</text>
+
+      <!-- Split arrows to 3a and 3b -->
+      <line x1="380" y1="274" x2="380" y2="294" stroke="#3a3f50" stroke-width="1"/>
+      <line x1="200" y1="294" x2="560" y2="294" stroke="#3a3f50" stroke-width="1"/>
+      <line x1="200" y1="294" x2="200" y2="314" stroke="#3a3f50" stroke-width="1" marker-end="url(#arr)"/>
+      <line x1="560" y1="294" x2="560" y2="314" stroke="#3a3f50" stroke-width="1" marker-end="url(#arr)"/>
+
+      <!-- Parallel label -->
+      <text x="380" y="290" text-anchor="middle" font-size="10" fill="#555a6a">runs in parallel</text>
+
+      <!-- Phase 3a -->
+      <rect x="40" y="316" width="310" height="80" rx="8" fill="rgba(45,212,160,0.08)" stroke="rgba(45,212,160,0.3)" stroke-width="0.5"/>
+      <text x="195" y="342" text-anchor="middle" font-size="13" font-weight="500" fill="#2dd4a0">Phase 3a · Technical Agent</text>
+      <text x="195" y="362" text-anchor="middle" font-size="11" fill="#1e8f6e">TCN + LSTM · 168h window</text>
+      <text x="195" y="380" text-anchor="middle" font-size="11" fill="#1e8f6e">OHLCV + 34 tech + regime_vector → P_tech</text>
+
+      <!-- Phase 3b -->
+      <rect x="410" y="316" width="310" height="80" rx="8" fill="rgba(245,166,35,0.08)" stroke="rgba(245,166,35,0.3)" stroke-width="0.5"/>
+      <text x="565" y="342" text-anchor="middle" font-size="13" font-weight="500" fill="#f5a623">Phase 3b · Sentiment Agent</text>
+      <text x="565" y="362" text-anchor="middle" font-size="11" fill="#a07018">GRU + Attention · 48h window</text>
+      <text x="565" y="380" text-anchor="middle" font-size="11" fill="#a07018">14 news + regime_vector → P_sent + confidence</text>
+
+      <!-- Merge arrows -->
+      <line x1="195" y1="396" x2="195" y2="460" stroke="#3a3f50" stroke-width="1"/>
+      <line x1="565" y1="396" x2="565" y2="460" stroke="#3a3f50" stroke-width="1"/>
+      <line x1="195" y1="460" x2="565" y2="460" stroke="#3a3f50" stroke-width="1"/>
+      <line x1="380" y1="460" x2="380" y2="480" stroke="#3a3f50" stroke-width="1" marker-end="url(#arr)"/>
+
+      <!-- Phase 4 -->
+      <rect x="150" y="482" width="460" height="72" rx="8" fill="rgba(56,189,248,0.06)" stroke="rgba(56,189,248,0.2)" stroke-width="0.5"/>
+      <text x="380" y="508" text-anchor="middle" font-size="13" font-weight="500" fill="#38bdf8">Phase 4 · Val Set Inference (OOF)</text>
+      <text x="380" y="528" text-anchor="middle" font-size="11" fill="#2a8db8">P_macro(3) + P_tech(3) + P_sent(3) + confidence(1)</text>
+      <text x="380" y="546" text-anchor="middle" font-size="11" fill="#2a8db8">+ regime_PCA(10) + pair(3) + time(4) = 27 features</text>
+
+      <!-- Arrow down -->
+      <line x1="380" y1="554" x2="380" y2="574" stroke="#3a3f50" stroke-width="1" marker-end="url(#arr)"/>
+
+      <!-- Phase 5 -->
+      <rect x="180" y="576" width="400" height="60" rx="8" fill="rgba(56,189,248,0.06)" stroke="rgba(56,189,248,0.2)" stroke-width="0.5"/>
+      <text x="380" y="602" text-anchor="middle" font-size="13" font-weight="500" fill="#38bdf8">Phase 5 · Meta-learner</text>
+      <text x="380" y="622" text-anchor="middle" font-size="11" fill="#2a8db8">LightGBM · 27 features · trained on val OOF → P_final</text>
+
+      <!-- Arrow down -->
+      <line x1="380" y1="636" x2="380" y2="656" stroke="#3a3f50" stroke-width="1" marker-end="url(#arr)"/>
+
+      <!-- Phase 6 -->
+      <rect x="180" y="658" width="400" height="60" rx="8" fill="rgba(240,96,96,0.08)" stroke="rgba(240,96,96,0.25)" stroke-width="0.5"/>
+      <text x="380" y="684" text-anchor="middle" font-size="13" font-weight="500" fill="#f06060">Phase 6 · Soft Gate</text>
+      <text x="380" y="704" text-anchor="middle" font-size="11" fill="#a04040">LogReg on correctness · suppress if gate_score &lt; 0.45</text>
+
+      <!-- Arrow down -->
+      <line x1="380" y1="718" x2="380" y2="738" stroke="#3a3f50" stroke-width="1" marker-end="url(#arr)"/>
+
+      <!-- Final signal -->
+      <rect x="230" y="740" width="300" height="62" rx="8" fill="rgba(45,212,160,0.1)" stroke="rgba(45,212,160,0.4)" stroke-width="1"/>
+      <text x="380" y="768" text-anchor="middle" font-size="14" font-weight="600" fill="#2dd4a0">Final Signal</text>
+      <text x="380" y="788" text-anchor="middle" font-size="11" fill="#1e8f6e">signal_size = base_size × gate_score</text>
+    </svg>
+  </div>
+</section>
+
+<!-- Phase 0 -->
+<section>
+  <div class="section-label">03 · Phase by phase</div>
+  <h2>Implementation details</h2>
+
+  <div class="phase ph0">
+    <div class="phase-header">
+      <div class="phase-num">0</div>
+      <div class="phase-title">Preprocessing</div>
+      <span class="phase-tag" style="background:rgba(139,144,160,0.1);color:var(--text2);">ONE-TIME · ~30s</span>
+    </div>
+    <div class="phase-body">
+      <p>Split the data without leakage, scale it without cheating, build sequence indices for every agent window size.</p>
+      <table class="detail-table">
+        <tr><td>Train split</td><td>2015-01-14 → 2022-12-30 · 148,491 rows</td></tr>
+        <tr><td>Val split</td><td>2023-01-02 → 2023-12-29 · 18,567 rows</td></tr>
+        <tr><td>Test split</td><td>2024-01-02 → 2025-12-31 · 37,170 rows</td></tr>
+        <tr><td>Purge gap</td><td>9 bars at each split boundary (covers max 8-bar lookahead in target)</td></tr>
+        <tr><td>Scaler</td><td>RobustScaler fit on train only. Applied to 47 columns. Binary + bounded features left raw.</td></tr>
+        <tr><td>Sequence indices</td><td>Pre-built and cached per split × window size (720h / 168h / 48h)</td></tr>
+      </table>
+      <div class="io-label">outputs</div>
+      <div class="io-row">
+        <span class="io-box out">train.parquet</span>
+        <span class="io-box out">val.parquet</span>
+        <span class="io-box out">test.parquet</span>
+        <span class="io-box out">scaler.pkl</span>
+        <span class="io-box out">seq_idx_*.pkl</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Phase 1 -->
+  <div class="phase ph1">
+    <div class="phase-header">
+      <div class="phase-num">1</div>
+      <div class="phase-title">Macro Agent — Transformer Encoder</div>
+      <span class="phase-tag ph1-tag">SELF-SUPERVISED · ~2–3h on 3050 Ti</span>
+    </div>
+    <div class="phase-body">
+      <p>A 4-layer Transformer that reads 720 hours of macro data and learns to understand market regimes. <strong>Not trained to predict buy/sell/hold</strong> — trained to reconstruct masked macro features, BERT-style. This is a fundamentally better supervision signal because macro features can actually explain each other.</p>
+
+      <div class="insight">
+        <strong>Why self-supervised?</strong> Macro features (yield curves, VIX, central bank tone) operate over weeks, not hours. Asking them to predict hourly buy/sell labels is like asking a macroeconomist to predict the next 5-minute candle — there's no direct causal link. Instead, we train the model to understand macro structure by masking 20% of feature values and reconstructing them from context. The CLS token naturally becomes a compressed description of the current regime.
+      </div>
+
+      <h3>Architecture</h3>
+      <table class="detail-table">
+        <tr><td>Input</td><td>12 macro features + 3 pair one-hot = 15 dims per timestep</td></tr>
+        <tr><td>Window</td><td>720 timesteps (= 30 days of hourly data)</td></tr>
+        <tr><td>Layers</td><td>4-layer Transformer encoder, d_model=64, 4 heads, ff_dim=256</td></tr>
+        <tr><td>CLS token</td><td>Prepended learnable token. Its final hidden state = <code>regime_vector</code></td></tr>
+        <tr><td>Training objective</td><td>MSE reconstruction of masked timesteps (mask_ratio=0.20)</td></tr>
+        <tr><td>Optimizer</td><td>AdamW · lr=3e-4 · cosine decay with 2-epoch warmup</td></tr>
+        <tr><td>Early stopping</td><td>Patience=8 on val reconstruction loss</td></tr>
+      </table>
+
+      <h3>What the CLS token learns</h3>
+      <p>To reconstruct a masked value like <code>vix_global</code> at timestamp T, the model needs to understand: what is the current volatility regime? How does VIX relate to yield spreads and central bank tone at this moment in time? The CLS token, which attends to all 720 timesteps, naturally encodes this compressed macro context. That's the <strong>regime_vector</strong>.</p>
+
+      <div class="io-label">inputs</div>
+      <div class="io-row">
+        <span class="io-box in">train.parquet</span>
+        <span class="io-box in">val.parquet</span>
+        <span class="io-box in">seq_idx_*_macro.pkl</span>
+      </div>
+      <div class="io-label">outputs</div>
+      <div class="io-row">
+        <span class="io-box out">macro_agent_best.pt</span>
+        <span class="io-box key">regime_vector (64-dim)</span>
+        <span class="io-box out">training_log.csv</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Phase 2 -->
+  <div class="phase ph2">
+    <div class="phase-header">
+      <div class="phase-num">2</div>
+      <div class="phase-title">Freeze + Generate Embeddings</div>
+      <span class="phase-tag" style="background:rgba(79,124,255,0.1);color:var(--accent);">~10 MIN · NO TRAINING</span>
+    </div>
+    <div class="phase-body">
+      <p>The trained macro agent's weights are frozen. It's run once over every row in every split to generate the <code>regime_vector</code> and <code>P_macro</code> for each timestep. Results are cached to disk. <strong>This is the only time the macro agent runs at this cost.</strong> From here on, downstream models just read a lookup table.</p>
+
+      <table class="detail-table">
+        <tr><td>Weights</td><td>Frozen — no gradient computation</td></tr>
+        <tr><td>Run over</td><td>All 3 splits: train + val + test</td></tr>
+        <tr><td>Per row output</td><td>regime_vector (64 floats) + P_macro (3 floats: P_sell, P_hold, P_buy)</td></tr>
+        <tr><td>Cache format</td><td>Parquet with (timestamp, pair, regime_vector, P_macro)</td></tr>
+      </table>
+
+      <div class="insight">
+        <strong>Why cache instead of computing on the fly?</strong> Training the tech and sentiment agents requires processing ~146k windows each. If each forward pass through the macro Transformer took ~5ms, that's 12 minutes per epoch just running the macro agent — and then another forward pass for each downstream window. Caching makes it instant: each window just joins on (timestamp, pair).
+      </div>
+
+      <div class="io-label">outputs</div>
+      <div class="io-row">
+        <span class="io-box out">embeddings_train.parquet</span>
+        <span class="io-box out">embeddings_val.parquet</span>
+        <span class="io-box out">embeddings_test.parquet</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Phase 3a + 3b -->
+  <div class="parallel">
+    <div class="phase ph3a" style="margin:0;">
+      <div class="phase-header">
+        <div class="phase-num">3a</div>
+        <div class="phase-title">Technical Agent</div>
+      </div>
+      <div class="phase-body">
+        <p style="font-size:13px;">Reads 168 hours of price action, enhanced by the macro regime context.</p>
+        <table class="detail-table">
+          <tr><td>Window</td><td>168h (7 days)</td></tr>
+          <tr><td>Features</td><td>5 OHLCV + 34 tech + 64 regime_vector = 103 dims</td></tr>
+          <tr><td>Architecture</td><td>TCN (3 layers, ch=64, dilations 1/2/4) → LSTM (128h, 2L) → FC(3)</td></tr>
+          <tr><td>Output</td><td>P_tech: [P_sell, P_hold, P_buy]</td></tr>
+        </table>
+        <div class="io-label">outputs</div>
+        <div class="io-row" style="flex-wrap:wrap;">
+          <span class="io-box out">tech_agent_best.pt</span>
+          <span class="io-box key">P_tech (3-dim)</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="phase ph3b" style="margin:0;">
+      <div class="phase-header">
+        <div class="phase-num">3b</div>
+        <div class="phase-title">Sentiment Agent</div>
+      </div>
+      <div class="phase-body">
+        <p style="font-size:13px;">Reads 48 hours of news signals. Short window because news sentiment has a short half-life.</p>
+        <table class="detail-table">
+          <tr><td>Window</td><td>48h (2 days)</td></tr>
+          <tr><td>Features</td><td>14 news + 64 regime_vector = 78 dims</td></tr>
+          <tr><td>Architecture</td><td>GRU (64h, 2L) → 4-head attention → FC(3) + confidence scalar</td></tr>
+          <tr><td>Confidence</td><td>max softmax prob × inverse attention entropy</td></tr>
+          <tr><td>Output</td><td>P_sent: [P_sell, P_hold, P_buy] + confidence scalar</td></tr>
+        </table>
+        <div class="io-label">outputs</div>
+        <div class="io-row" style="flex-wrap:wrap;">
+          <span class="io-box out">sent_agent_best.pt</span>
+          <span class="io-box key">P_sent (3-dim)</span>
+          <span class="io-box key">confidence (1-dim)</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Phase 4 -->
+  <div class="phase ph4">
+    <div class="phase-header">
+      <div class="phase-num">4</div>
+      <div class="phase-title">Val Set OOF Inference — Build Meta-learner Input</div>
+    </div>
+    <div class="phase-body">
+      <p>Run all three trained agents over the <strong>val set only</strong> to generate out-of-fold (OOF) predictions. These become the training data for the meta-learner. This is critical — the meta-learner must be trained on predictions it has never seen before, not predictions on data the agents were trained on.</p>
+
+      <h3>The 27-feature vector</h3>
+      <div class="card" style="padding:16px 20px;">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-family:var(--mono);font-size:12px;">
+          <div style="color:var(--purple);">P_macro (3) — macro agent output</div>
+          <div style="color:var(--green);">P_tech (3) — technical agent output</div>
+          <div style="color:var(--amber);">P_sent (3) — sentiment agent output</div>
+          <div style="color:var(--amber);">confidence (1) — sentiment model certainty</div>
+          <div style="color:var(--teal);">regime_PCA (10) — regime_vector compressed</div>
+          <div style="color:var(--text2);">pair_onehot (3) — which pair</div>
+          <div style="color:var(--text2);">time_features (4) — hour/dow sin+cos</div>
+          <div style="color:var(--accent);font-weight:700;">TOTAL = 27</div>
+        </div>
+      </div>
+      <p style="font-size:13px;">The PCA on the 64-dim regime_vector compresses it to 10 components, fitted on the train split only. This prevents the meta-learner from memorizing individual regime embeddings.</p>
+    </div>
+  </div>
+
+  <!-- Phase 5 -->
+  <div class="phase ph5">
+    <div class="phase-header">
+      <div class="phase-num">5</div>
+      <div class="phase-title">Meta-learner — LightGBM</div>
+    </div>
+    <div class="phase-body">
+      <p>A gradient-boosted tree that acts as a referee: given what all three agents think, and what regime we're in, what is the final probability for each class?</p>
+      <p><strong>Why LightGBM instead of another neural net?</strong> The 27-feature input is tabular and relatively low-dimensional. GBDTs are better than neural nets on tabular data — they handle feature interactions naturally, train in seconds, are easy to inspect, and don't need careful tuning.</p>
+      <table class="detail-table">
+        <tr><td>Trained on</td><td>Val set OOF predictions (never seen train data)</td></tr>
+        <tr><td>Early stopping</td><td>80/20 temporal split within val set</td></tr>
+        <tr><td>Params</td><td>num_leaves=63, lr=0.05, n_estimators=1000</td></tr>
+        <tr><td>Test set</td><td>Untouched until Phase 7 final evaluation</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- Phase 6 -->
+  <div class="phase ph6">
+    <div class="phase-header">
+      <div class="phase-num">6</div>
+      <div class="phase-title">Soft Gate — Confidence-Calibrated Position Sizing</div>
+    </div>
+    <div class="phase-body">
+      <p>A lightweight filter that answers: <strong>"Even if the meta-learner has a view, are we confident enough to act on it?"</strong> This converts raw predictions into position-sized signals.</p>
+      <table class="detail-table">
+        <tr><td>Model</td><td>LogisticRegression trained on val set</td></tr>
+        <tr><td>Features</td><td>regime_PCA(10) + P_final_buy + P_final_sell</td></tr>
+        <tr><td>Target</td><td>was_correct: 1 if argmax(P_final) == true label</td></tr>
+        <tr><td>gate_score</td><td>P(prediction is correct) — a calibrated confidence in [0, 1]</td></tr>
+        <tr><td>Hard suppress</td><td>gate_score &lt; 0.45 → no trade, regardless of signal</td></tr>
+        <tr><td>Sizing</td><td>signal_final_size = base_size × gate_score</td></tr>
+      </table>
+      <div class="insight">
+        The gate score is regime-aware — it uses the regime_PCA as features, meaning it learns that certain regime conditions (e.g. high-volatility, erratic macro) correlate with lower prediction reliability and sizes down accordingly.
+      </div>
+    </div>
+  </div>
+
+  <!-- Phase 7 -->
+  <div class="phase ph7">
+    <div class="phase-header">
+      <div class="phase-num">7</div>
+      <div class="phase-title">Final Evaluation — Test Set</div>
+    </div>
+    <div class="phase-body">
+      <p>The test set (2024–2025) has never been touched by any model. This is the only honest estimate of real-world performance.</p>
+      <table class="detail-table">
+        <tr><td>Primary metric</td><td>Macro-F1 (equally weights all 3 classes)</td></tr>
+        <tr><td>Secondary</td><td>MCC (Matthews Correlation Coefficient — robust to class imbalance)</td></tr>
+        <tr><td>Per-class</td><td>Precision, Recall, F1 for SELL / HOLD / BUY separately</td></tr>
+        <tr><td>Period</td><td>2024–2025 — recent, live-ish market conditions</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- Inference -->
+<section>
+  <div class="section-label">04 · Inference</div>
+  <h2>Real-time signal generation</h2>
+  <p>At inference time — live trading — each tick triggers the full pipeline. The macro agent runs on a 15-minute refresh cycle (its regime_vector changes slowly), everything else runs on each tick.</p>
+
+  <table class="latency-table">
+    <thead>
+      <tr><th>Component</th><th>Runs every</th><th>Latency</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Macro agent (regime refresh)</td><td>15 min</td><td class="latency-num">~5ms (0ms cached)</td></tr>
+      <tr><td>Technical agent (168h)</td><td>Every tick</td><td class="latency-num">~15ms</td></tr>
+      <tr><td>Sentiment agent (48h)</td><td>Every tick</td><td class="latency-num">~5ms</td></tr>
+      <tr><td>LightGBM + gate</td><td>Every tick</td><td class="latency-num">~2ms</td></tr>
+      <tr><td><strong>Total on-tick</strong></td><td></td><td>~22ms</td></tr>
+    </tbody>
+  </table>
+
+  <div class="insight">
+    2s SLA → we're 90× under. The LLM narrative layer (if any) can generate fully async — the signal is out at 22ms, the story generates behind it.
+  </div>
+
+  <div class="warn">
+    <strong>Retraining schedule:</strong> LightGBM meta-learner drifts as market structure evolves. Minimum viable: monthly refitting on most recent 90 days of live predictions. Transformer + sequence models are more stable — retrain quarterly or on significant regime shifts (sustained VIX spikes, major macro trend changes).
+  </div>
+</section>
+
+<!-- Key decisions -->
+<section>
+  <div class="section-label">05 · Design decisions</div>
+  <h2>Why this architecture</h2>
+
+  <div class="card">
+    <div style="font-size:13px;font-weight:500;color:var(--purple);margin-bottom:8px;">Self-supervised macro pretraining over classification</div>
+    <p style="font-size:13px;">The dataset has no regime labels. The naive approach (cluster macro features, assign regime classes, train on those) introduces arbitrary labelling error. Self-supervised masked prediction avoids this entirely — the model learns regime structure from the data itself. The CLS token learns to represent whatever is needed to reconstruct masked features, which is exactly the "what kind of market is this" context we want.</p>
+  </div>
+
+  <div class="card">
+    <div style="font-size:13px;font-weight:500;color:var(--green);margin-bottom:8px;">Three timescales, three architectures</div>
+    <p style="font-size:13px;">Macro (720h Transformer), technical (168h TCN+LSTM), sentiment (48h GRU). Each agent uses the architecture best suited to its window and feature type. Transformers handle long-range dependencies in macro series. TCN+LSTM combines local pattern detection with sequential memory for technical features. GRU with attention handles the shorter, event-driven nature of news sentiment.</p>
+  </div>
+
+  <div class="card">
+    <div style="font-size:13px;font-weight:500;color:var(--teal);margin-bottom:8px;">LightGBM meta-learner over a neural ensemble</div>
+    <p style="font-size:13px;">The 27-feature meta-learner input is tabular. GBDTs consistently outperform neural nets on tabular data, train in seconds, and their feature importance is directly interpretable — you can see exactly how much the model is weighting each agent's predictions in different regimes.</p>
+  </div>
+
+  <div class="card">
+    <div style="font-size:13px;font-weight:500;color:var(--red);margin-bottom:8px;">Soft gate over hard thresholding</div>
+    <p style="font-size:13px;">A hard threshold ("only trade when confidence > 0.7") treats all low-confidence situations equally. The soft gate scores each prediction individually using regime context — it knows that in certain regimes, a 0.6 confidence prediction from the sentiment agent is reliable, while the same score in a volatile/ambiguous regime isn't. Position size scales continuously with this calibrated confidence.</p>
+  </div>
+</section>
+
+</div>
+
+<footer>
+  <span>4DS-PI · Multi-Agent Forex Signal Pipeline</span>
+  <span>Architecture v2 · Phase 1 training in progress</span>
+</footer>
+
+</body>
+</html>
